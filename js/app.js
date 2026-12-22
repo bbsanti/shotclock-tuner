@@ -273,7 +273,19 @@
   }
 
   // ---------------------------------------------------------------- wiring
-  $('pickvideo').onclick = () => $('videoinput').click(); $('videoinput').onchange = e => { openVideo(e.target.files[0]); e.target.value = ''; };
+  // The button is a <label> for the file input, so the browser opens its own file window even where a scripted click is refused.
+  { const info = $('videoinfo'), inp = $('videoinput'); let prev = null, slow;
+    const settle = () => { clearTimeout(slow); if (prev) { info.className = prev.c; info.textContent = prev.t; } prev = null; };
+    const fromDisk = () => { info.className = 'info err'; info.textContent = 'This page was opened from a file on disk, which blocks the video decoder. Open https://bbsanti.github.io/shotclock-tuner/ instead.'; toast(info.textContent, 10000); };
+    $('pickvideo').addEventListener('click', e => {
+      if (location.protocol === 'file:') { e.preventDefault(); return fromDisk(); }
+      if (S.view !== 'start' || prev) return; prev = { c: info.className, t: info.textContent }; info.className = 'info'; info.textContent = 'Opening the file window…';
+      slow = setTimeout(() => { if (prev) info.textContent = "Still waiting for the file window. It may be behind this window or on another screen, and slow network drives can delay it. You can also drag the recording onto this page."; }, 4000);
+    });
+    $('pickvideo').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pickvideo').click(); } };
+    inp.addEventListener('cancel', settle);
+    inp.onchange = e => { const f = e.target.files[0]; clearTimeout(slow); prev = null; e.target.value = ''; if (f) openVideo(f); else settle(); };
+  }
   const fromInput = l => (async function* () { for (const f of l) { const p = (f.webkitRelativePath || f.name).split('/'); yield [p.slice(1).join('/') || p[0], async () => f]; } })();
   $('pickmodel').onclick = async () => { if (!window.showDirectoryPicker) return $('modelinput').click(); let d; try { d = await showDirectoryPicker({ id: 'shotclock-model' }); } catch (e) { if (e.name !== 'AbortError') $('modelinput').click(); return; } openModels(walkHandle(d), d.name); };
   $('modelinput').onchange = e => { const l = [...e.target.files]; if (l.length) openModels(fromInput(l), (l[0].webkitRelativePath || '').split('/')[0] || 'model'); e.target.value = ''; };
@@ -296,6 +308,7 @@
     c.onpointermove = e => { const [x, y] = at(e); if (!drag) { c.style.cursor = corner(x, y) ? 'nwse-resize' : 'grab'; return; } const dx = Math.round(x - drag.x), dy = Math.round(y - drag.y), b = drag.b, r = S.an.region, n = drag.size ? { ...b, w: clamp(b.w + dx, 6, r.x + r.w - b.x), h: clamp(b.h + dy, 6, r.y + r.h - b.y) } : { ...b, x: b.x + dx, y: b.y + dy }, f = fit(n), o = S.set.box; if (f.x === o.x && f.y === o.y && f.w === o.w && f.h === o.h) return; change({ box: n }, drag.first); drag.first = false; };
     c.onpointerup = c.onpointercancel = () => { drag = null; }; c.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { e.preventDefault(); change({ box: { ...S.set.box, x: S.set.box.x + d[0], y: S.set.box.y + d[1] } }); } }; }
   addEventListener('resize', () => { if (S.view === 'bench') drawTimeline(); }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.view === 'bench') drawTimeline(); });
-  if (location.protocol === 'file:') { $('videoinfo').className = 'info err'; $('videoinfo').textContent = 'Open this page from its web address. Browsers block the video decoder on pages opened straight from disk.'; $('pickvideo').disabled = true; }
+  if (location.protocol === 'file:') { $('videoinfo').className = 'info err'; $('videoinfo').textContent = 'This page was opened from a file on disk, which blocks the video decoder. Open https://bbsanti.github.io/shotclock-tuner/ instead.'; }
+  document.documentElement.dataset.ready = '1';
   window.Tuner = { S, openVideo, openModels, fromInput, run, pickAt, pickFrame, change, findBest, config, report, relabel };
 })();

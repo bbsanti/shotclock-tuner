@@ -7,6 +7,19 @@
 <meta name="description" content="Grabs every shot-clock number from a recording and finds the model settings that read them all. Runs in your browser; nothing is uploaded.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238d0f14'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='bold' font-size='16' fill='white' text-anchor='middle'%3E24%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<script>
+  // If a script fails to load or start, say so instead of leaving buttons that do nothing.
+  (function () {
+    function bad(why) {
+      if (document.documentElement.dataset.ready) return;
+      if (document.getElementById('loadfail')) return;   // keep the first cause
+      var b = document.createElement('div'); b.id = 'loadfail'; b.className = 'banner err loadfail'; b.setAttribute('role', 'alert'); (document.body || document.documentElement).prepend(b);
+      b.textContent = "This page didn't load properly, so its buttons won't work. Reload it with Ctrl+F5. If it keeps happening, pass this on: " + why;
+    }
+    addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') bad("couldn't load " + t.src.split('/').slice(-2).join('/')); else if (e.message) bad(e.message); }, true);
+    addEventListener('DOMContentLoaded', function () { if (!document.documentElement.dataset.ready) bad('the page script did not start'); });
+  })();
+</script>
 </head>
 <body>
 <header>
@@ -23,8 +36,8 @@
       <h2><span class="step">1</span> Recording</h2>
       <p class="muted">A clip of the real feed where the clock runs down through the tenths. ProRes, MXF, MP4 and most others work.
         A few seconds without the scorebug help too.</p>
-      <button class="btn big" id="pickvideo">Choose recording…</button>
-      <input type="file" id="videoinput" hidden>
+      <label class="btn big" id="pickvideo" for="videoinput" role="button" tabindex="0">Choose recording…</label>
+      <input type="file" id="videoinput" class="vh" tabindex="-1">
       <p id="videoinfo" class="info" role="status"></p>
       <div id="range" class="row" hidden>
         <label>From <input id="from" class="time" value="0:00"></label>

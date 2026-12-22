@@ -36,6 +36,8 @@ code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; fon
 .go { text-align: center; margin: 20px 0 8px; }
 .btn { font: inherit; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 9px; padding: 7px 14px; min-height: 38px; cursor: pointer; }
 .btn:hover:not(:disabled) { border-color: var(--muted); } .btn:disabled { opacity: .5; cursor: default; }
+label.btn { display: inline-block; user-select: none; } .vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+.loadfail { margin: 12px auto; max-width: 1100px; font-weight: 600; }
 .btn.big { padding: 10px 20px; font-size: 16px; } .btn.sm { padding: 3px 10px; min-height: 32px; font-size: 13px; } .btn.wide { width: 100%; font-size: 16px; padding: 10px; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .link { font: inherit; font-size: 13px; background: none; border: 0; padding: 4px; color: var(--blue); text-decoration: underline; cursor: pointer; }

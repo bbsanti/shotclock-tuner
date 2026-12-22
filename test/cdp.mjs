@@ -49,7 +49,7 @@ export async function browser({ profile, width = 1500, height = 950, port = 9391
     return r.result.value;
   };
   return {
-    P, send, errors, eval: evalJs,
+    P, send, errors, eval: evalJs, on: f => listeners.push(f),
     goto: async url => { const done = new Promise(r => { const l = m => { if (m.method === 'Page.loadEventFired') { listeners.splice(listeners.indexOf(l), 1); r(); } }; listeners.push(l); }); await P('Page.navigate', { url }); await done; },
     files: async (sel, files) => { const { root } = await P('DOM.getDocument', { depth: 0 }); const { nodeId } = await P('DOM.querySelector', { nodeId: root.nodeId, selector: sel }); await P('DOM.setFileInputFiles', { nodeId, files }); },
     shot: async (file, full = false) => { const r = await P('Page.captureScreenshot', { format: 'png', captureBeyondViewport: full }); fs.writeFileSync(file, Buffer.from(r.data, 'base64')); },
