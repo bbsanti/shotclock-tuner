@@ -19,8 +19,9 @@ const ops = {
   async init({ wasm }) { R = await Reader.create(wasm); return { ok: true }; },
   model({ model }) { R.setModel(model); return { ok: true }; },
 
-  /* one sample frame: where do the digit templates match? */
-  locate({ g, w, h, thr, sx, sy, floor, step }) { const m = R.locate(g, w, h, thr, R.tpls(thr, sx, sy), floor, step || 1); return { r: m, t: [m.buffer] }; },
+  /* one sample frame: where do the digit templates match? Only templates with a sensible share of white at this
+     threshold, the same ones `evidence` trusts: a nearly blank template "matches" plain background at 0.9 */
+  locate({ g, w, h, thr, sx, sy, floor, step }) { const m = R.locate(g, w, h, thr, R.tpls(thr, sx, sy, true), floor, step || 1); return { r: m, t: [m.buffer] }; },
 
   /* this worker's slice of the recording; g holds one extra frame in front when lead is 1 */
   frames(f) { F = f; return { ok: true }; },

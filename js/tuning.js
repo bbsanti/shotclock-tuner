@@ -86,19 +86,22 @@
     }
     return out;
   }
+  const covers = (b, p, m = 3) => p.x >= b.x - m && p.x < b.x + b.w + m && p.y >= b.y - m && p.y < b.y + b.h + m;
   const windowAt = (cx, cy, rx, ry, W, H) => { const x = Math.max(0, Math.round(cx - rx)), y = Math.max(0, Math.round(cy - ry)); return { x, y, w: Math.min(W, Math.round(cx + rx)) - x, h: Math.min(H, Math.round(cy + ry)) - y }; };
 
   /* frames: [{g (grey), w, h}] whole pictures. near: {x,y} to look around; else the model's own box first, then wider,
-     then the whole picture. Returns candidates, best first; below 0.65 the model's digits don't really match */
+     then the whole picture. Returns candidates, best first (with near: only boxes covering that point); below 0.65
+     the model's digits don't really match */
   async function locate(pool, M, frames, { near = null, progress = () => {}, stop = null } = {}) {
     const { w: W, h: H } = frames[0], cur = rectPx(M.rect, W, H), c = near || { x: cur.x + cur.w / 2, y: cur.y + cur.h / 2 }, found = [];
     const thrs = [M.bin, ...[150, 110, 190].filter(t => Math.abs(t - M.bin) > 20)], rank = o => o.score - (o.w === cur.w ? 0 : 0.03) - (o.moves < 0.2 ? 0.3 : 0);
     const add = l => { found.push(...l); found.sort((a, b) => rank(b) - rank(a)); return found.length ? rank(found[0]) : 0; };
     const ok = win => win.w > cur.w && win.h > cur.h;
-    if (near) {
+    if (near) {   // the person clicked on the clock: only boxes that cover that point count, best first
       const win = windowAt(c.x, c.y, 1.8 * cur.w, 1.8 * cur.h, W, H), scales = [1, 0.9, 1.1, 0.8, 1.25, 0.67, 1.5]; let i = 0;
-      for (const s of scales) { for (const t of thrs) { progress(i++ / (scales.length * thrs.length)); if (ok(win) && add(await scan(pool, M, frames, win, Math.round(cur.w * s), Math.round(cur.h * s), t, { stop })) >= 0.88) return found; } if (found.length && rank(found[0]) >= 0.8) return found; }
-      return found;
+      const best = () => { const h = found.filter(o => covers(o, near)); return h.length ? rank(h[0]) : 0; };
+      all: for (const s of scales) { for (const t of thrs) { progress(i++ / (scales.length * thrs.length)); if (ok(win)) { add(await scan(pool, M, frames, win, Math.round(cur.w * s), Math.round(cur.h * s), t, { stop })); if (best() >= 0.88) break all; } } if (best() >= 0.8) break; }
+      return found.filter(o => covers(o, near));
     }
     for (const [rx, ry, f] of [[cur.w + 50, cur.h + 40, 0.1], [320, 200, 0.4]]) {
       const win = windowAt(c.x, c.y, rx, ry, W, H); if (!ok(win)) continue;
