@@ -43,7 +43,7 @@ model folder is never changed. This repository holds only the tool: no models an
 ## Files
 
 - `index.html`, `style.css`, `js/app.js`: the page
-- `js/analyse.js`, `js/worker.js`: finding the clock, grabbing the numbers, scoring, searching
+- `js/tuning.js`, `js/worker.js`: finding the clock, grabbing the numbers, scoring, searching
 - `js/reader.js`, `js/reader.wasm` (built from `src/reader.c` with `src/build.sh`): the reading steps
 - `js/savedmodel.js`: opens the model folder
 - `js/video.js`, `lib/ffmpeg`: video. The wrapper is [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) 0.12 (MIT); the 31 MB core is

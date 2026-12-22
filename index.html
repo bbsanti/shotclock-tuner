@@ -16,7 +16,7 @@
       var b = document.createElement('div'); b.id = 'loadfail'; b.className = 'banner err loadfail'; b.setAttribute('role', 'alert'); (document.body || document.documentElement).prepend(b);
       b.textContent = "This page didn't load properly, so its buttons won't work. Reload it with Ctrl+F5. If it keeps happening, pass this on: " + why;
     }
-    addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') bad("couldn't load " + t.src.split('/').slice(-2).join('/')); else if (e.message) bad(e.message); }, true);
+    addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') bad("couldn't load " + t.src.split('/').slice(-2).join('/') + ". An ad or privacy blocker can cause this: allow this site in it, then reload."); else if (e.message) bad(e.message); }, true);
     addEventListener('DOMContentLoaded', function () { if (!document.documentElement.dataset.ready) bad('the page script did not start'); });
   })();
 </script>
@@ -131,7 +131,7 @@
 <script src="lib/ffmpeg/ffmpeg.js"></script>
 <script src="js/savedmodel.js"></script>
 <script src="js/reader.js"></script>
-<script src="js/analyse.js"></script>
+<script src="js/tuning.js"></script>
 <script src="js/video.js"></script>
 <script src="js/app.js"></script>
 </body>

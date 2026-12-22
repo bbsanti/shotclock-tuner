@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { Worker } from 'node:worker_threads';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), here = import.meta.dirname;
-const A = require('../js/analyse.js'), SM = require('../js/savedmodel.js'), Reader = require('../js/reader.js');
+const A = require('../js/tuning.js'), SM = require('../js/savedmodel.js'), Reader = require('../js/reader.js');
 
 const [video, folder] = process.argv.slice(2), FF = process.env.FFMPEG || 'ffmpeg', PY = process.env.PYTHON || 'python';
 const ab = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
