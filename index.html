@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot Clock Tuner</title>
+<meta name="description" content="Grabs every shot-clock number from a recording and finds the model settings that read them all. Runs in your browser; nothing is uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238d0f14'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='bold' font-size='16' fill='white' text-anchor='middle'%3E24%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Shot Clock Tuner</h1>
+  <p id="files" class="muted"></p>
+  <button id="again" class="btn" hidden>Open other files</button>
+</header>
+
+<main id="start">
+  <p class="lede">Give it a recording and a shot-clock model. It grabs every number the clock shows, tells you which ones the model
+    misreads, and finds settings that read them all. You can also move every setting by hand and watch what changes.</p>
+  <div class="two">
+    <section class="card drop" id="dropvideo">
+      <h2><span class="step">1</span> Recording</h2>
+      <p class="muted">A clip of the real feed where the clock runs down through the tenths. ProRes, MXF, MP4 and most others work.
+        A few seconds without the scorebug help too.</p>
+      <button class="btn big" id="pickvideo">Choose recording…</button>
+      <input type="file" id="videoinput" hidden>
+      <p id="videoinfo" class="info" role="status"></p>
+      <div id="range" class="row" hidden>
+        <label>From <input id="from" class="time" value="0:00"></label>
+        <label>to <input id="to" class="time" value="5:00"></label>
+        <span id="rangeinfo" class="muted small"></span>
+      </div>
+    </section>
+    <section class="card drop" id="dropmodel">
+      <h2><span class="step">2</span> Model folder</h2>
+      <p class="muted">The folder with the model's <code>.json</code>, <code>saved_model.pb</code> and <code>DigitTemplates</code>.
+        A folder holding several models works too: you can switch between them.</p>
+      <button class="btn big" id="pickmodel">Choose model folder…</button>
+      <input type="file" id="modelinput" webkitdirectory multiple hidden>
+      <p id="modelinfo" class="info" role="status"></p>
+      <select id="modelstart" hidden aria-label="Model"></select>
+    </section>
+  </div>
+  <div class="go"><button id="go" class="btn primary big" disabled>Grab the numbers</button></div>
+  <p class="muted small center">Everything runs on this computer and nothing is uploaded. The model folder is only read, never changed.
+    The first run downloads a 31 MB video decoder and keeps it for next time.</p>
+</main>
+
+<section id="busy" class="card" hidden aria-live="polite">
+  <h2 id="busytext">Working</h2>
+  <div class="bar"><i id="busybar"></i></div>
+  <button id="cancel" class="btn">Cancel</button>
+</section>
+
+<section id="pick" class="card" hidden>
+  <h2>Click on the shot clock</h2>
+  <p id="picktext" class="muted"></p>
+  <canvas id="pickcanvas"></canvas>
+  <div class="row"><label class="grow">Moment in the recording <input type="range" id="picktime" min="0" max="11" value="6"></label>
+    <button id="pickback" class="btn">Back</button></div>
+</section>
+
+<main id="bench" hidden>
+  <div id="banners"></div>
+  <div class="layout">
+    <div class="col">
+      <section class="card" id="seecard">
+        <div class="see">
+          <div class="scenebox">
+            <canvas id="scene" tabindex="0" aria-label="The clock with the model's box. Drag the box to move it, drag its corner to resize, or use the arrow keys."></canvas>
+            <div class="legend"><span><i class="lg new"></i>your box</span><span><i class="lg old"></i>model's box today</span><button id="repick" class="link">Not the shot clock?</button></div>
+          </div>
+          <div class="pipe">
+            <figure><figcaption>Cut out, <span id="psize"></span></figcaption><canvas id="grey"></canvas></figure>
+            <figure><figcaption>What the model gets</figcaption><canvas id="bw"></canvas></figure>
+            <div class="air" id="air"><small>Shows</small><b id="airnum"></b><span id="airwhy"></span></div>
+            <div class="wide2"><div class="mh">Model's best answers</div><div id="tops"></div></div>
+            <div class="wide2"><div class="mh">Double-check against the digit pictures</div>
+              <div class="meter" id="tplmeter"><i></i><u></u></div><p id="tpltext" class="small muted"></p></div>
+          </div>
+        </div>
+        <div class="timehead"><b id="timelabel"></b><span class="grow"></span>
+          <button class="btn sm" id="prevbad">‹ Last mistake</button><button class="btn sm" id="nextbad">Next mistake ›</button></div>
+        <canvas id="timeline" tabindex="0" aria-label="The recording, coloured by how the model reads each frame. Click to jump."></canvas>
+        <div class="legend"><span><i class="sw ok"></i>right</span><span><i class="sw bad"></i>wrong number</span><span><i class="sw blank"></i>nothing shown</span><span><i class="sw none"></i>no clock, stays quiet</span><span><i class="sw junk"></i>no clock, but shows a number</span></div>
+      </section>
+      <section class="card">
+        <div class="cardhead"><h2>Numbers in the recording</h2><span id="numinfo" class="muted small"></span><span class="grow"></span>
+          <label class="small check"><input type="checkbox" id="onlybad"> only misread or unsure</label><button class="btn sm" id="savezip">Save pictures (.zip)</button></div>
+        <p class="muted small">The number on each card is what the clock really shows. If one is wrong, change it: everything is scored against these.</p>
+        <div id="numbers"></div>
+      </section>
+    </div>
+    <aside class="card" id="settings">
+      <div id="score"></div>
+      <button id="best" class="btn primary wide">Find the best settings</button>
+      <div id="bestnote" class="note" hidden></div>
+      <h3>Box <span class="muted small">(where the model looks)</span></h3>
+      <div id="s-box"></div>
+      <h3>Thresholds</h3>
+      <div id="s-thr"></div>
+      <div class="row"><button id="reset" class="btn sm">Back to the model's settings</button><button id="undo" class="btn sm" disabled>Undo</button></div>
+      <h3>New JSON</h3>
+      <pre id="json"></pre>
+      <div class="row"><button id="copy" class="btn sm">Copy</button><button id="savejson" class="btn sm">Save JSON</button><button id="savereport" class="btn sm">Save report</button></div>
+      <p class="muted small">Copy these values into the model's JSON yourself. This page can't change the model.</p>
+      <label id="modelbox" class="small" hidden>Model <select id="modelbench"></select></label>
+    </aside>
+  </div>
+</main>
+
+<dialog id="looks"><form method="dialog"><div class="cardhead"><h2 id="lookstitle"></h2><span class="grow"></span><button class="btn sm">Done</button></div>
+  <p class="muted small">These pictures differ a little but were read as the same number. Change any that aren't.</p><div id="looklist"></div></form></dialog>
+
+<div id="toast" role="alert" hidden></div>
+
+<script src="lib/ffmpeg/ffmpeg.js"></script>
+<script src="js/savedmodel.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/analyse.js"></script>
+<script src="js/video.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
